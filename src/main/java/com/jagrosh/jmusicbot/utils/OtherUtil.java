@@ -169,10 +169,57 @@ public class OtherUtil
         // Check for new version
         String latestVersion = getLatestVersion();
         
-        if(latestVersion!=null && !latestVersion.equals(version))
+        if(isNewer(latestVersion, version))
         {
             prompt.alert(Prompt.Level.WARNING, "JMusicBot Version", String.format(NEW_VERSION_AVAILABLE, version, latestVersion));
         }
+    }
+    
+    /**
+     * Whether {@code latest} names a strictly newer numbered release than
+     * {@code current}. Unparseable labels (Snapshot, UNKNOWN, fork suffixes
+     * without a numeric prefix) never count as an update, so a patched build
+     * does not nag about a release it already supersedes.
+     */
+    public static boolean isNewer(String latest, String current)
+    {
+        int[] l = parseVersion(latest), c = parseVersion(current);
+        if(l == null || c == null)
+            return false;
+        for(int i = 0; i < Math.max(l.length, c.length); i++)
+        {
+            int lv = i < l.length ? l[i] : 0;
+            int cv = i < c.length ? c[i] : 0;
+            if(lv != cv)
+                return lv > cv;
+        }
+        return false;
+    }
+    
+    private static int[] parseVersion(String version)
+    {
+        if(version == null)
+            return null;
+        String s = version.trim();
+        if(s.startsWith("v") || s.startsWith("V"))
+            s = s.substring(1);
+        String[] parts = s.split("\\.");
+        int[] out = new int[parts.length];
+        for(int i = 0; i < parts.length; i++)
+        {
+            String digits = parts[i].replaceAll("[^0-9].*$", "");
+            if(digits.isEmpty())
+                return null;
+            try
+            {
+                out[i] = Integer.parseInt(digits);
+            }
+            catch(NumberFormatException e)
+            {
+                return null;
+            }
+        }
+        return out;
     }
     
     public static String getCurrentVersion()
